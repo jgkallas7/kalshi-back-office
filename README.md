@@ -1,5 +1,7 @@
 # kalshi-back-office
 
+[![tests](https://github.com/jgkallas7/kalshi-back-office/actions/workflows/tests.yml/badge.svg)](https://github.com/jgkallas7/kalshi-back-office/actions/workflows/tests.yml)
+
 A daily back office for a [Kalshi](https://kalshi.com) event-contract account: it
 rebuilds P&L from raw fills, reconciles that book against the exchange and
 against cash, flags every break, and produces a daily statement.
