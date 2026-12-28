@@ -60,15 +60,9 @@ def test_without_the_settlement_record_the_residual_is_flagged():
     assert len(pm) == 1 and "engine 10,000.00 vs Kalshi 0.00" in pm[0].detail
 
 
-def test_realized_comparison_follows_the_venue_definition(monkeypatch):
+def test_realized_comparison_includes_the_settlement_payout():
     fills = [make_fill("yes", 100, 0.30, ticker=TK)]
     settled = [{"ticker": TK, "market_result": "yes"}]
-    # venue excludes the settlement payout from realized P&L
-    monkeypatch.setattr(rc, "VENUE_REALIZED_INCLUDES_SETTLEMENT", False)
-    r = reconcile(snap(fills, [position(TK, 0, 0.0)], settled))
-    assert "realized_mismatch" not in kinds(r)
-    # venue includes it
-    monkeypatch.setattr(rc, "VENUE_REALIZED_INCLUDES_SETTLEMENT", True)
     r = reconcile(snap(fills, [position(TK, 0, 70.0)], settled))
     assert "realized_mismatch" not in kinds(r)
 

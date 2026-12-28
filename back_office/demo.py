@@ -11,7 +11,7 @@ import sqlite3
 from importlib import resources
 
 from . import events
-from .reconcile import Snapshot, init_db
+from .reconcile import fetch_snapshot, init_db
 from .statement import build, render_text, write_html
 
 
@@ -55,16 +55,6 @@ class FixtureClient:
         return self.data["resting_orders"]
 
 
-def snapshot_from(client: FixtureClient) -> Snapshot:
-    bal, pv = client.get_balance()
-    fills, settlements = client.get_fills(), client.get_settlements()
-    older = {f["ticker"] for f in fills} - {s["ticker"] for s in settlements}
-    return Snapshot(as_of=client.data["as_of_ts"], balance_cents=bal, portfolio_value_cents=pv,
-                    deposits=client.get_deposits(), withdrawals=client.get_withdrawals(),
-                    positions=client.get_positions(), fills=fills, settlements=settlements,
-                    historical_markets=client.get_historical_markets(older))
-
-
 def run_demo(out_dir: str = "demo_output") -> str:
     os.makedirs(out_dir, exist_ok=True)
     db_path = os.path.join(out_dir, "back_office_demo.db")
@@ -79,7 +69,7 @@ def run_demo(out_dir: str = "demo_output") -> str:
                      "cash_identity_residual) VALUES (?,?,?,?)",
                      (prior["run_ts"], prior["equity"], prior["net_deposits"],
                       prior["cash_identity_residual"]))
-        snap = snapshot_from(client)
+        snap = fetch_snapshot(client, as_of=client.data["as_of_ts"])
         added = events.capture(conn, snap.fills, snap.settlements, client.get_resting_orders(),
                                now=snap.as_of)
         st = build(snap, conn)
