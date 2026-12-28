@@ -80,10 +80,6 @@ class MarketPnL:
     def realized_gross_incl_settlement(self) -> float:
         return self.realized + self.settled_pnl
 
-    def unrealized(self, mark_yes_price: float) -> float:
-        """Mark-to-market of the open position at a YES price in dollars."""
-        return self.position * (mark_yes_price - self.avg_cost)
-
     @property
     def open_cost_basis(self) -> float:
         """Cash tied up in the open position.

@@ -3,8 +3,8 @@ import sqlite3
 from conftest import make_fill
 
 from back_office import events
-from back_office.demo import FixtureClient, run_demo, snapshot_from
-from back_office.reconcile import reconcile
+from back_office.demo import FixtureClient, run_demo
+from back_office.reconcile import fetch_snapshot, reconcile
 
 
 def test_capture_is_idempotent_and_closes_orders():
@@ -25,7 +25,7 @@ def test_capture_is_idempotent_and_closes_orders():
 
 
 def test_demo_account_flags_exactly_the_planted_problems():
-    r = reconcile(snapshot_from(FixtureClient.bundled()))
+    r = reconcile(fetch_snapshot(FixtureClient.bundled(), as_of=0))
     found = {(b.kind, b.ticker) for b in r.breaks}
     assert found == {("position_mismatch", "KXEXAMPLE-26JAN14-F"),
                      ("fee_mismatch", "KXEXAMPLE-26JAN10-A")}

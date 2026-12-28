@@ -53,11 +53,6 @@ CASH_DRIFT_FLOOR = 25.00
 PER_MARKET_KINDS = ("position_mismatch", "realized_mismatch", "fee_mismatch")
 RECHECK_MAX = 40    # more flagged markets than this is systemic, not a timing race
 
-# Kalshi's per-market realized_pnl_dollars: does it include the payout on a
-# position held to settlement? Set to match the venue's definition; the
-# realized_mismatch check compares like with like either way.
-VENUE_REALIZED_INCLUDES_SETTLEMENT = True
-
 
 @dataclass
 class Snapshot:
@@ -111,7 +106,7 @@ class ReconResult:
         return len(self.markets)
 
 
-def fetch_snapshot(client) -> Snapshot:
+def fetch_snapshot(client, as_of: int | None = None) -> Snapshot:
     """Pull a consistent view of the account from the API (read-only)."""
     import time
     balance, portfolio_value = client.get_balance()
@@ -120,7 +115,7 @@ def fetch_snapshot(client) -> Snapshot:
     have = {s["ticker"] for s in settlements}
     older = sorted({f["ticker"] for f in fills} - have)
     return Snapshot(
-        as_of=int(time.time()),
+        as_of=int(time.time()) if as_of is None else as_of,
         balance_cents=balance,
         portfolio_value_cents=portfolio_value,
         deposits=client.get_deposits(),
@@ -175,8 +170,8 @@ def market_breaks(tk: str, m: MarketPnL | None, p: dict) -> list[Break]:
                          f"engine {m.position:,.2f} vs Kalshi {k_pos:,.2f}",
                          abs(m.position - k_pos)))
     k_real = num(p.get("realized_pnl_dollars"))
-    eng_real = (m.realized_gross_incl_settlement
-                if VENUE_REALIZED_INCLUDES_SETTLEMENT else m.realized)
+    # Kalshi's figure includes the payout on a position held to settlement.
+    eng_real = m.realized_gross_incl_settlement
     if abs(eng_real - k_real) > PNL_TOL:
         out.append(Break("realized_mismatch", tk,
                          f"engine ${eng_real:,.2f} vs Kalshi ${k_real:,.2f}",

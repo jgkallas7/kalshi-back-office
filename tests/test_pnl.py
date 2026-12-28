@@ -78,10 +78,8 @@ def test_stored_cents_rows_are_read_by_field_name_not_magnitude():
     assert m2.position == -46.06
 
 
-def test_unrealized_and_open_cost_basis():
+def test_open_cost_basis():
     long = compute_market("L", [make_fill("yes", 100, 0.30)])
-    assert round(long.unrealized(0.45), 2) == 15.00
     assert round(long.open_cost_basis, 2) == 30.00
     short = compute_market("S", [make_fill("no", 100, 0.70)])   # long NO at 0.30
-    assert round(short.unrealized(0.60), 2) == 10.00
     assert round(short.open_cost_basis, 2) == 30.00
